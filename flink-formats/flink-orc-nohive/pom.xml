@@ -100,7 +100,7 @@ under the License.
 		<dependency>
 			<groupId>com.google.protobuf</groupId>
 			<artifactId>protobuf-java</artifactId>
-			<version>${orc.protobuf.version}</version>
+			<version>${protoc.version}</version>
 			<scope>provided</scope>
 		</dependency>
 

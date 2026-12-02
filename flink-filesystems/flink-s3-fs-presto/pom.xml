@@ -420,7 +420,7 @@ under the License.
 				<!-- Bumped for security purposes -->
 				<groupId>commons-beanutils</groupId>
 				<artifactId>commons-beanutils</artifactId>
-				<version>1.9.4</version>
+				<version>1.11.0</version>
 				<optional>${flink.markBundledAsOptional}</optional>
 			</dependency>
 		</dependencies>
@@ -573,6 +573,7 @@ under the License.
 										<exclude>PropertyList-1.0.dtd</exclude>
 										<exclude>META-INF/maven/**</exclude>
 										<exclude>META-INF/services/javax.xml.stream.*</exclude>
+										<exclude>META-INF/services/java.net.spi.InetAddressResolverProvider</exclude>
 										<exclude>META-INF/LICENSE.txt</exclude>
 									</excludes>
 								</filter>

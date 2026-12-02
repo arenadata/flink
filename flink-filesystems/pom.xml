@@ -34,7 +34,7 @@ under the License.
 	<packaging>pom</packaging>
 
 	<properties>
-		<fs.hadoopshaded.version>3.3.4</fs.hadoopshaded.version>
+		<fs.hadoopshaded.version>3.3.6</fs.hadoopshaded.version>
 	</properties>
 
 	<modules>
@@ -49,6 +49,16 @@ under the License.
 	</modules>
 
 	<!-- Common dependency setup for all filesystems -->
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>${flink.guava.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 
 		<!-- The filesystems are extensions that can assume logger and JSR to be already provided -->

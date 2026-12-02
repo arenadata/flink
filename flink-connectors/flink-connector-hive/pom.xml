@@ -37,8 +37,8 @@ under the License.
 	<properties>
 		<hiverunner.version>4.0.0</hiverunner.version>
 		<reflections.version>0.9.8</reflections.version>
-		<derby.version>10.10.2.0</derby.version>
-		<hive.avro.version>1.8.2</hive.avro.version>
+		<derby.version>10.14.2.0</derby.version>
+		<hive.avro.version>${avro.version}</hive.avro.version>
 		<!--
 		Hive requires Hadoop 2 to avoid
 		java.lang.NoClassDefFoundError: org/apache/hadoop/metrics/Updater errors
@@ -1239,10 +1239,7 @@ under the License.
 			<scope>test</scope>
 		</dependency>
 
-		<!--We downgrade the version of avro for tests. We do that because we test Hive's built-in
-			formats, which do not work with newer avro versions. We do not downgrade the version
-			permanently, because it should be safe to use hive as a catalog with newer avro
-			versions. -->
+		<!-- Use the connector Avro version when testing Hive's built-in formats. -->
 		<dependency>
 			<groupId>org.apache.avro</groupId>
 			<artifactId>avro</artifactId>
@@ -1376,6 +1373,8 @@ under the License.
 				<configuration>
 					<systemPropertyVariables>
 						<derby.stream.error.file>${project.build.directory}/derby.log</derby.stream.error.file>
+						<!-- Hive 4.3 defaults to a JDBC driver class from newer Derby releases. -->
+						<javax.jdo.option.ConnectionDriverName>org.apache.derby.jdbc.EmbeddedDriver</javax.jdo.option.ConnectionDriverName>
 					</systemPropertyVariables>
 					<!-- todo: remove it after FLINK-32286 -->
 					<classpathDependencyExcludes>
@@ -1467,8 +1466,7 @@ under the License.
 		<profile>
 			<id>hive3</id>
 			<properties>
-				<hive.version>4.0.1</hive.version>
-				<derby.version>10.14.1.0</derby.version>
+				<hive.version>${hive.4.0.version}</hive.version>
 			</properties>
 
 			<dependencies>

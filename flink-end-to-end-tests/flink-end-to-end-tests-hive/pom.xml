@@ -42,6 +42,16 @@ under the License.
 	<artifactId>flink-end-to-end-tests-hive</artifactId>
 	<name>Flink : E2E Tests : Hive</name>
 
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-java</artifactId>
+				<version>${protoc.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>org.apache.flink</groupId>
@@ -91,6 +101,10 @@ under the License.
 			<artifactId>hadoop-mapreduce-client-core</artifactId>
 			<version>${hive.hadoop.version}</version>
 			<exclusions>
+				<exclusion>
+					<groupId>io.netty</groupId>
+					<artifactId>netty</artifactId>
+				</exclusion>
 				<exclusion>
 					<groupId>log4j</groupId>
 					<artifactId>log4j</artifactId>
@@ -152,7 +166,7 @@ under the License.
 									</artifactId>
 									<version>${project.version}</version>
 									<destFileName>
-										sql-hive-${hive.version}_${scala.binary.version}.jar
+										sql-hive-${hive.4.0.version}_${scala.binary.version}.jar
 									</destFileName>
 									<type>jar</type>
 									<outputDirectory>${project.build.directory}/dependencies
@@ -178,13 +192,8 @@ under the License.
 	</build>
 
 	<profiles>
-		<!-- Activate these profiles with -Phive3 to build and test against Hive 3.x versions -->
 		<profile>
 			<id>hive3</id>
-			<properties>
-				<hive.version>3.1.3</hive.version>
-			</properties>
-
 			<dependencies>
 				<dependency>
 					<!-- Bump arrow netty dependency -->

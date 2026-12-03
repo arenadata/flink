@@ -1123,4 +1123,10 @@ class YarnClusterDescriptorTest {
             this.logAggregationContext = logAggregationContext;
         }
     }
+
+    @Test
+    void testAppMasterTokenServicesDefault() {
+        assertThat(new Configuration().get(APP_MASTER_TOKEN_SERVICES))
+                .containsExactly("hadoopfs", "credentialproviders");
+    }
 }

@@ -99,13 +99,16 @@ public class DefaultDelegationTokenManagerTest {
         DefaultDelegationTokenManager delegationTokenManager =
                 new DefaultDelegationTokenManager(configuration, null, null, null);
 
-        assertEquals(3, delegationTokenManager.delegationTokenProviders.size());
+        assertEquals(4, delegationTokenManager.delegationTokenProviders.size());
 
         assertTrue(delegationTokenManager.isProviderLoaded("hadoopfs"));
         assertTrue(delegationTokenManager.isReceiverLoaded("hadoopfs"));
 
         assertTrue(delegationTokenManager.isProviderLoaded("hbase"));
         assertTrue(delegationTokenManager.isReceiverLoaded("hbase"));
+
+        assertTrue(delegationTokenManager.isProviderLoaded("credentialproviders"));
+        assertTrue(delegationTokenManager.isReceiverLoaded("credentialproviders"));
 
         assertTrue(delegationTokenManager.isProviderLoaded("test"));
         assertTrue(delegationTokenManager.isReceiverLoaded("test"));

@@ -14,3 +14,4 @@
 # limitations under the License.
 
 org.apache.flink.runtime.security.token.hadoop.TestHadoopDelegationTokenIdentifier
+org.apache.flink.runtime.security.token.hadoop.TestCredentialProviderTokenIdentifier

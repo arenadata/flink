@@ -386,7 +386,7 @@ under the License.
 
 			<dependency>
 				<groupId>org.apache.flink</groupId>
-				<artifactId>flink-shaded-jackson-module-jsonSchema</artifactId>
+				<artifactId>flink-shaded-jackson-module-jsonschema</artifactId>
 				<version>${flink.shaded.jackson.version}-${flink.shaded.version}</version>
 			</dependency>
 

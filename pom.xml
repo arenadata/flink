@@ -138,8 +138,8 @@ under the License.
 		<flink.forkCountUnitTest>4</flink.forkCountUnitTest>
 		<flink.reuseForks>true</flink.reuseForks>
 		<flink.surefire.baseArgLine>-XX:+UseG1GC -Xms256m -XX:+IgnoreUnrecognizedVMOptions ${surefire.module.config}</flink.surefire.baseArgLine>
-		<flink.shaded.version>20.0</flink.shaded.version>
-		<flink.shaded.jackson.version>2.18.2</flink.shaded.jackson.version>
+		<flink.shaded.version>20.0.1-4.5.0-0</flink.shaded.version>
+		<flink.shaded.jackson.version>2.18.11</flink.shaded.jackson.version>
 		<flink.shaded.jsonpath.version>2.9.0</flink.shaded.jsonpath.version>
 		<flink.markBundledAsOptional>true</flink.markBundledAsOptional>
 		<source.java.version>11</source.java.version>
@@ -155,7 +155,7 @@ under the License.
 		<scala.version>2.12.20</scala.version>
 		<scala.binary.version>2.12</scala.binary.version>
 		<!-- keep FlinkTestcontainersConfigurator.configureZookeeperContainer in sync -->
-		<zookeeper.version>3.7.2</zookeeper.version>
+		<zookeeper.version>3.9.5.3-4.5.0-2</zookeeper.version>
 		<!-- Project `flink-benchmarks` uses zk testing server in `curator-test` for performance
 		benchmark, please confirm it will not affect the benchmarks when the version is bumped. -->
 		<curator.version>5.9.0.3-4.5.0-2</curator.version>
@@ -375,7 +375,7 @@ under the License.
 			<dependency>
 				<groupId>org.apache.flink</groupId>
 				<artifactId>flink-shaded-guava</artifactId>
-				<version>33.4.0-jre-${flink.shaded.version}</version>
+				<version>33.7.2-jre-${flink.shaded.version}</version>
 			</dependency>
 
 			<dependency>
@@ -393,7 +393,7 @@ under the License.
 			<dependency>
 				<groupId>org.apache.flink</groupId>
 				<artifactId>flink-shaded-netty</artifactId>
-				<version>4.1.100.Final-${flink.shaded.version}</version>
+				<version>4.1.137.Final-${flink.shaded.version}</version>
 			</dependency>
 
 			<dependency>

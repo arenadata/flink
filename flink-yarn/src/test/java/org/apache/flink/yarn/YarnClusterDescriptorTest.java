@@ -1046,4 +1046,10 @@ class YarnClusterDescriptorTest {
             fail("Should not throw exception when setting tokens for AM container.");
         }
     }
+
+    @Test
+    public void testAppMasterTokenServicesDefault() {
+        assertThat(new Configuration().get(APP_MASTER_TOKEN_SERVICES))
+                .containsExactly("hadoopfs", "credentialproviders");
+    }
 }

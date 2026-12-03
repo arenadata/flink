@@ -67,9 +67,10 @@ class DelegationTokenReceiverRepositoryTest {
         DelegationTokenReceiverRepository delegationTokenReceiverRepository =
                 new DelegationTokenReceiverRepository(configuration, null);
 
-        assertEquals(3, delegationTokenReceiverRepository.delegationTokenReceivers.size());
+        assertEquals(4, delegationTokenReceiverRepository.delegationTokenReceivers.size());
         assertTrue(delegationTokenReceiverRepository.isReceiverLoaded("hadoopfs"));
         assertTrue(delegationTokenReceiverRepository.isReceiverLoaded("hbase"));
+        assertTrue(delegationTokenReceiverRepository.isReceiverLoaded("credentialproviders"));
         assertTrue(delegationTokenReceiverRepository.isReceiverLoaded("test"));
         assertTrue(ExceptionThrowingDelegationTokenReceiver.constructed.get());
         assertFalse(delegationTokenReceiverRepository.isReceiverLoaded("throw"));

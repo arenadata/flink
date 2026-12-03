@@ -187,6 +187,43 @@ on an external renewal service (like YARN). That way, Flink's renewal feature ca
 resource managers that are not DT-aware, such as Kubernetes, as long as the application has
 long-lived credentials.
 
+## Delegation Tokens from Hadoop Credential Providers
+
+Flink also obtains delegation tokens from the Hadoop credential providers listed in
+`hadoop.security.credential.provider.path` that issue them, such as a credential store whose provider
+authenticates with Kerberos or with a delegation token; configured with a static token, the provider issues
+none. The JobManager and the TaskManagers then read credentials from the store with the token, needing no
+Kerberos credentials of their own. Keystore providers (`jceks`, `localjceks`, `bcfks`, `localbcfks` and
+`user`) issue no tokens and are skipped.
+
+Flink asks each token service once, without retries, whichever provider paths lead to it. A store that does
+not answer delays the application by at most the provider's connection and read timeouts, and does not
+prevent the tokens of the other stores. The tokens are requested with the Kerberos credentials Flink logs
+in with.
+
+On YARN, the tokens name the Resource Manager as the renewer, and it keeps renewing them while the
+application runs. The Resource Manager principal has to be set in `yarn.resourcemanager.principal`: until
+it is, Flink obtains tokens only from the providers excluded from renewal and logs a warning. The Resource
+Manager renews the tokens right when the application is submitted too: when it cannot reach the credential
+store or is not accepted as the renewer, the application is rejected with `Failed to renew token`. Credential providers whose host is listed in
+`security.kerberos.token.provider.credentialproviders.renewal.exclude` issue tokens with no renewer
+instead. Each entry is a provider URI, `protocol@host:port`, `host:port` or a host name, and hosts are
+compared case-insensitively:
+
+```yaml
+security.kerberos.token.provider.credentialproviders.renewal.exclude: vault://https@vault2.example.com:8200/auth;vault3.example.com
+```
+
+Nobody renews a token obtained with no renewer: an application fails when it uses such a token after its
+lifetime has passed.
+
+The tokens are passed to the YARN application master together with the Hadoop ones. A JobManager with
+long-lived credentials obtains new tokens as described above. To learn when, Flink renews and cancels a
+token of every credential store that issued one; until that works, it obtains new tokens every hour.
+
+Setting `security.delegation.token.provider.credentialproviders.enabled` to `false` stops Flink from
+obtaining these tokens.
+
 ## Delegation Tokens and Proxy Users
 
 "Proxy users" is Hadoop-speak for impersonation. It allows user A to impersonate user B when

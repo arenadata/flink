@@ -368,11 +368,12 @@ public class YarnConfigOptions {
             key("yarn.security.appmaster.delegation.token.services")
                     .stringType()
                     .asList()
-                    .defaultValues("hadoopfs")
+                    .defaultValues("hadoopfs", "credentialproviders")
                     .withDescription(
                             "The delegation token provider services are allowed to pass obtained tokens to YARN application master."
                                     + " For backward compatibility to make log aggregation to work, we add tokens obtained"
-                                    + " by `hadoopfs` provider to AM by default.");
+                                    + " by `hadoopfs` provider to AM by default, and tokens obtained by `credentialproviders`"
+                                    + " provider so that the application master reaches the credential stores.");
 
     public static final ConfigOption<List<String>> PROVIDED_LIB_DIRS =
             key("yarn.provided.lib.dirs")

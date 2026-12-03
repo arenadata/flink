@@ -189,7 +189,7 @@
         </dependency>
 		<dependency>
 			<groupId>org.apache.flink</groupId>
-			<artifactId>flink-shaded-jackson-module-jsonSchema</artifactId>
+			<artifactId>flink-shaded-jackson-module-jsonschema</artifactId>
 			<scope>test</scope>
 		</dependency>
 		<dependency>

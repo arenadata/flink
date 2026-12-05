@@ -290,7 +290,7 @@ public class RowDataToCsvConverters implements Serializable {
     }
 
     private static JsonNode convertDecimal(DecimalData decimal, ContainerNode<?> container) {
-        return container.numberNode(decimal.toBigDecimal());
+        return container.numberNode(decimal.toBigDecimal().stripTrailingZeros());
     }
 
     private static JsonNode convertDate(int days, ContainerNode<?> container) {

@@ -38,7 +38,7 @@ under the License.
 		<fs.gs.connector.version>hadoop3-2.2.18</fs.gs.connector.version>
 		<fs.gs.cloud.nio.version>0.128.7</fs.gs.cloud.nio.version>
 		<!-- Set this to the highest version of grpc artifacts from gcs-connector and google-cloud-storage -->
-		<fs.gs.grpc.version>1.59.1</fs.gs.grpc.version>
+		<fs.gs.grpc.version>1.76.3</fs.gs.grpc.version>
 	</properties>
 
 	<dependencies>
@@ -161,6 +161,16 @@ under the License.
 
 	<dependencyManagement>
 		<dependencies>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-java</artifactId>
+				<version>${protoc.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-java-util</artifactId>
+				<version>${protoc.version}</version>
+			</dependency>
 		  	<!--
 		  		Override the flink-parent dependencyManagement definition for hadoop-common to ensure
 				${fs.hadoopshaded.version} is used for this file system

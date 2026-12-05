@@ -14,5 +14,5 @@ This project bundles the following dependencies under the Apache Software Licens
 This project bundles the following dependencies under the BSD license.
 See bundled license files for details.
 
-- com.google.protobuf:protobuf-java:3.25.5
+- com.google.protobuf:protobuf-java:3.25.9
 - org.threeten:threeten-extra:1.7.1

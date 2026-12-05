@@ -29,14 +29,12 @@ import com.amazonaws.services.s3.model.PutObjectRequest;
 import com.amazonaws.services.s3.model.PutObjectResult;
 import com.amazonaws.services.s3.model.UploadPartRequest;
 import com.amazonaws.services.s3.model.UploadPartResult;
-import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.fs.s3a.S3AFileSystem;
 import org.apache.hadoop.fs.s3a.S3AUtils;
 import org.apache.hadoop.fs.s3a.WriteOperationHelper;
-import org.apache.hadoop.fs.s3a.statistics.S3AStatisticsContext;
-import org.apache.hadoop.fs.store.audit.AuditSpan;
-import org.apache.hadoop.fs.store.audit.AuditSpanSource;
+import org.apache.hadoop.fs.s3a.impl.PutObjectOptions;
+import org.apache.hadoop.fs.statistics.DurationTrackerFactory;
 
 import java.io.File;
 import java.io.FileOutputStream;
@@ -46,29 +44,25 @@ import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import static org.apache.flink.util.Preconditions.checkNotNull;
+import static org.apache.hadoop.fs.s3a.Constants.STORE_CAPABILITY_DIRECTORY_MARKER_ACTION_KEEP;
 
 /** An implementation of the {@link S3AccessHelper} for the Hadoop S3A filesystem. */
 public class HadoopS3AccessHelper implements S3AccessHelper {
 
     private final S3AFileSystem s3a;
 
-    private final InternalWriteOperationHelper s3accessHelper;
+    private final WriteOperationHelper s3accessHelper;
+    private final DurationTrackerFactory durationTrackerFactory;
 
-    public HadoopS3AccessHelper(S3AFileSystem s3a, Configuration conf) {
-        checkNotNull(s3a);
-        this.s3accessHelper =
-                new InternalWriteOperationHelper(
-                        s3a,
-                        checkNotNull(conf),
-                        s3a.createStoreContext().getInstrumentation(),
-                        s3a.getAuditSpanSource(),
-                        s3a.getActiveAuditSpan());
-        this.s3a = s3a;
+    public HadoopS3AccessHelper(S3AFileSystem s3a) {
+        this.s3a = checkNotNull(s3a);
+        this.s3accessHelper = s3a.getWriteOperationHelper();
+        this.durationTrackerFactory = s3a.getInstrumentation().getDurationTrackerFactory();
     }
 
     @Override
     public String startMultiPartUpload(String key) throws IOException {
-        return s3accessHelper.initiateMultiPartUpload(key);
+        return s3accessHelper.initiateMultiPartUpload(key, putOptionsForKey(key));
     }
 
     @Override
@@ -84,13 +78,15 @@ public class HadoopS3AccessHelper implements S3AccessHelper {
                         null,
                         inputFile,
                         0L);
-        return s3accessHelper.uploadPart(uploadRequest);
+        return s3accessHelper.uploadPart(uploadRequest, durationTrackerFactory);
     }
 
     @Override
     public PutObjectResult putObject(String key, File inputFile) throws IOException {
-        final PutObjectRequest putRequest = s3accessHelper.createPutObjectRequest(key, inputFile);
-        return s3accessHelper.putObject(putRequest);
+        final PutObjectOptions options = putOptionsForKey(key);
+        final PutObjectRequest putRequest =
+                s3accessHelper.createPutObjectRequest(key, inputFile, options);
+        return s3accessHelper.putObject(putRequest, options, durationTrackerFactory);
     }
 
     @Override
@@ -102,7 +98,7 @@ public class HadoopS3AccessHelper implements S3AccessHelper {
             AtomicInteger errorCount)
             throws IOException {
         return s3accessHelper.completeMPUwithRetries(
-                destKey, uploadId, partETags, length, errorCount);
+                destKey, uploadId, partETags, length, errorCount, putOptionsForKey(destKey));
     }
 
     @Override
@@ -147,19 +143,10 @@ public class HadoopS3AccessHelper implements S3AccessHelper {
         }
     }
 
-    /**
-     * Internal {@link WriteOperationHelper} that is wrapped so that it only exposes the
-     * functionality we need for the {@link S3AccessHelper}.
-     */
-    private static final class InternalWriteOperationHelper extends WriteOperationHelper {
-
-        InternalWriteOperationHelper(
-                S3AFileSystem owner,
-                Configuration conf,
-                S3AStatisticsContext statisticsContext,
-                AuditSpanSource auditSpanSource,
-                AuditSpan auditSpan) {
-            super(owner, conf, statisticsContext, auditSpanSource, auditSpan);
-        }
+    private PutObjectOptions putOptionsForKey(String key) throws IOException {
+        final Path path = s3a.keyToQualifiedPath(key);
+        return s3a.hasPathCapability(path, STORE_CAPABILITY_DIRECTORY_MARKER_ACTION_KEEP)
+                ? PutObjectOptions.keepingDirs()
+                : PutObjectOptions.deletingDirs();
     }
 }

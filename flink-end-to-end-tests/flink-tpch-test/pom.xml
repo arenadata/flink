@@ -28,6 +28,16 @@ under the License.
 	<artifactId>flink-tpch-test</artifactId>
 	<name>Flink : E2E Tests : TPCH</name>
 
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>${flink.guava.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
+
 	<dependencies>
 		<dependency>
 			<groupId>io.airlift.tpch</groupId>

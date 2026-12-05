@@ -6,14 +6,19 @@ The Apache Software Foundation (http://www.apache.org/).
 
 This project bundles the following dependencies under the Apache Software License 2.0 (http://www.apache.org/licenses/LICENSE-2.0.txt)
 
-- com.fasterxml.jackson.core:jackson-annotations:2.18.10
-- com.fasterxml.jackson.core:jackson-core:2.18.10
-- com.fasterxml.jackson.core:jackson-databind:2.18.10
-- com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.10
-- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.10
-- com.squareup.okhttp3:logging-interceptor:3.14.9
-- com.squareup.okhttp3:okhttp:3.14.9
-- com.squareup.okio:okio:1.17.2
+- com.fasterxml.jackson.core:jackson-annotations:2.18.12
+- com.fasterxml.jackson.core:jackson-core:2.18.12
+- com.fasterxml.jackson.core:jackson-databind:2.18.12
+- com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.18.12
+- com.fasterxml.jackson.datatype:jackson-datatype-jsr310:2.18.12
+- com.squareup.okhttp3:logging-interceptor:4.12.0
+- com.squareup.okhttp3:okhttp:4.12.0
+- com.squareup.okio:okio:3.6.0
+- com.squareup.okio:okio-jvm:3.6.0
+- org.jetbrains.kotlin:kotlin-stdlib:1.9.10
+- org.jetbrains.kotlin:kotlin-stdlib-common:1.9.10
+- org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.9.10
+- org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.9.10
 - io.fabric8:kubernetes-client:6.9.2
 - io.fabric8:kubernetes-client-api:6.9.2
 - io.fabric8:kubernetes-httpclient-okhttp:6.9.2
@@ -41,4 +46,4 @@ This project bundles the following dependencies under the Apache Software Licens
 - io.fabric8:kubernetes-model-storageclass:6.9.2
 - io.fabric8:zjsonpatch:0.3.0
 - org.snakeyaml:snakeyaml-engine:2.6
-- org.yaml:snakeyaml:1.33
+- org.yaml:snakeyaml:2.6

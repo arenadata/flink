@@ -23,7 +23,7 @@ under the License.
 	<parent>
 		<groupId>org.apache.flink</groupId>
 		<artifactId>flink-filesystems</artifactId>
-		<version>1.20.4.3-4.5.0-1</version>
+		<version>1.20.4.4-4.6.0-0-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>flink-s3-fs-hadoop</artifactId>
@@ -55,7 +55,7 @@ under the License.
 				<!-- Bumped for security purposes -->
 				<groupId>commons-beanutils</groupId>
 				<artifactId>commons-beanutils</artifactId>
-				<version>1.9.4</version>
+				<version>1.11.0</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
@@ -273,6 +273,7 @@ under the License.
 										<exclude>properties.dtd</exclude>
 										<exclude>PropertyList-1.0.dtd</exclude>
 										<exclude>META-INF/services/javax.xml.stream.*</exclude>
+										<exclude>META-INF/services/java.net.spi.InetAddressResolverProvider</exclude>
 										<exclude>META-INF/LICENSE.txt</exclude>
 									</excludes>
 								</filter>

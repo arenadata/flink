@@ -36,10 +36,12 @@ import org.testcontainers.utility.DockerImageName;
 
 import java.io.File;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -49,17 +51,18 @@ public class HiveContainers {
     public static final String HOST_NAME = "hadoop-master";
     public static final int HIVE_METASTORE_PORT = 9083;
 
-    private static final boolean HIVE_310_OR_LATER =
-            HiveShimLoader.getHiveVersion().compareTo(HiveShimLoader.HIVE_VERSION_V3_1_0) >= 0;
     private static final ParameterProperty<Path> DISTRIBUTION_LOG_BACKUP_DIRECTORY =
             new ParameterProperty<>("logBackupDir", Paths::get);
 
     public static HiveContainer createHiveContainer(List<String> initTableNames) {
-        if (HIVE_310_OR_LATER) {
-            return new Hive3Container(initTableNames);
-        } else {
-            return new Hive2Container(initTableNames);
+        String hiveVersion = HiveShimLoader.getHiveVersion();
+        if (hiveVersion.compareTo(HiveShimLoader.HIVE_VERSION_V4_0_0) >= 0) {
+            return new Hive4Container(initTableNames);
         }
+        if (hiveVersion.compareTo(HiveShimLoader.HIVE_VERSION_V3_1_0) >= 0) {
+            return new Hive3Container(initTableNames);
+        }
+        return new Hive2Container(initTableNames);
     }
 
     /** Test container for Hive. */
@@ -70,10 +73,8 @@ public class HiveContainers {
 
         public HiveContainer(String imageName, List<String> initTableNames) {
             super(DockerImageName.parse(imageName));
-            withExtraHost(HOST_NAME, "127.0.0.1");
             withStartupAttempts(3);
             addExposedPort(HIVE_METASTORE_PORT);
-            addExposedPort(getNameNodeWebEndpointPort());
             mountHiveWarehouseDirToContainer(initTableNames);
         }
 
@@ -89,29 +90,6 @@ public class HiveContainers {
         protected void finished(Description description) {
             backupLogs();
             super.finished(description);
-        }
-
-        @Override
-        protected void containerIsStarted(InspectContainerResponse containerInfo) {
-            super.containerIsStarted(containerInfo);
-            final Request request =
-                    new Request.Builder()
-                            .post(new FormBody.Builder().build())
-                            .url(
-                                    String.format(
-                                            "http://%s:%s",
-                                            getHost(), getMappedPort(getNameNodeWebEndpointPort())))
-                            .build();
-            OkHttpClient client = new OkHttpClient();
-            try (Response response = client.newCall(request).execute()) {
-                if (!response.isSuccessful()) {
-                    throw new RuntimeException(
-                            String.format(
-                                    "The rest request is not successful: %s", response.message()));
-                }
-            } catch (Exception e) {
-                throw new RuntimeException(e);
-            }
         }
 
         public String getHiveMetastoreURL() {
@@ -156,6 +134,13 @@ public class HiveContainers {
                                 Paths.get(
                                         String.valueOf(path.toAbsolutePath()),
                                         "hive-" + UUID.randomUUID()));
+                try {
+                    Files.write(
+                            dir.resolve("container.log"),
+                            getLogs().getBytes(StandardCharsets.UTF_8));
+                } catch (Exception e) {
+                    LOG.warn("Failed to backup Hive container logs...", e);
+                }
 
                 for (String filePathInDocker : getBackupLogPaths()) {
                     copyFileFromContainer(
@@ -169,12 +154,52 @@ public class HiveContainers {
 
         protected abstract List<String> getBackupLogPaths();
 
-        protected abstract void mount(List<String> initTableNames) throws IOException;
-
-        protected abstract int getNameNodeWebEndpointPort();
+        protected void mount(List<String> initTableNames) throws IOException {
+            for (String tableName : initTableNames) {
+                File tableDir =
+                        Files.createDirectory(Paths.get(hiveWarehouseDir).resolve(tableName))
+                                .toFile();
+                setFilePermission(tableDir);
+            }
+            withFileSystemBind(hiveWarehouseDir, hiveWarehouseDir);
+        }
     }
 
-    private static class Hive2Container extends HiveContainer {
+    private abstract static class HiveWithHadoopContainer extends HiveContainer {
+
+        private final int nameNodePort;
+
+        HiveWithHadoopContainer(String imageName, int nameNodePort, List<String> initTableNames) {
+            super(imageName, initTableNames);
+            this.nameNodePort = nameNodePort;
+            withExtraHost(HOST_NAME, "127.0.0.1");
+            addExposedPort(nameNodePort);
+        }
+
+        @Override
+        protected void containerIsStarted(InspectContainerResponse containerInfo) {
+            super.containerIsStarted(containerInfo);
+            final Request request =
+                    new Request.Builder()
+                            .post(new FormBody.Builder().build())
+                            .url(
+                                    String.format(
+                                            "http://%s:%s", getHost(), getMappedPort(nameNodePort)))
+                            .build();
+            OkHttpClient client = new OkHttpClient();
+            try (Response response = client.newCall(request).execute()) {
+                if (!response.isSuccessful()) {
+                    throw new RuntimeException(
+                            String.format(
+                                    "The rest request is not successful: %s", response.message()));
+                }
+            } catch (Exception e) {
+                throw new RuntimeException(e);
+            }
+        }
+    }
+
+    private static class Hive2Container extends HiveWithHadoopContainer {
 
         private static final String METASTORE_LOG_PATH = "/tmp/hive/hive.log";
         private static final String MYSQL_METASTORE_LOG_PATH = "/var/log/mysqld.log";
@@ -183,7 +208,7 @@ public class HiveContainers {
         private static final int NAME_NODE_WEB_PORT = 50070;
 
         public Hive2Container(List<String> initTableNames) {
-            super(DockerImageVersions.HIVE2, initTableNames);
+            super(DockerImageVersions.HIVE2, NAME_NODE_WEB_PORT, initTableNames);
         }
 
         @Override
@@ -197,14 +222,9 @@ public class HiveContainers {
         protected void mount(List<String> initTableNames) {
             withFileSystemBind(hiveWarehouseDir, hiveWarehouseDir);
         }
-
-        @Override
-        protected int getNameNodeWebEndpointPort() {
-            return NAME_NODE_WEB_PORT;
-        }
     }
 
-    private static class Hive3Container extends HiveContainer {
+    private static class Hive3Container extends HiveWithHadoopContainer {
 
         private static final String METASTORE_LOG_PATH = "/tmp/root/hive.log";
         private static final String MARIADB_METASTORE_LOG_PATH = "/var/log/mariadb/mariadb.log";
@@ -213,7 +233,7 @@ public class HiveContainers {
         private static final int NAME_NODE_WEB_PORT = 9870;
 
         public Hive3Container(List<String> initTableNames) {
-            super(DockerImageVersions.HIVE3, initTableNames);
+            super(DockerImageVersions.HIVE3, NAME_NODE_WEB_PORT, initTableNames);
         }
 
         @Override
@@ -223,24 +243,18 @@ public class HiveContainers {
             return Arrays.asList(
                     METASTORE_LOG_PATH, MARIADB_METASTORE_LOG_PATH, NAME_NODE_LOG_PATH);
         }
+    }
 
-        @Override
-        protected void mount(List<String> initTableNames) throws IOException {
-            // we should first create the dir for the table,
-            // and set it readable & writable by all, otherwise, it'll throw
-            // permission denied exception when try to write the tables
-            for (String tableName : initTableNames) {
-                File file =
-                        Files.createDirectory(Paths.get(hiveWarehouseDir).resolve(tableName))
-                                .toFile();
-                setFilePermission(file);
-            }
-            withFileSystemBind(hiveWarehouseDir, hiveWarehouseDir);
+    private static class Hive4Container extends HiveContainer {
+
+        Hive4Container(List<String> initTableNames) {
+            super("apache/hive:4.0.1", initTableNames);
+            withEnv("SERVICE_NAME", "metastore");
         }
 
         @Override
-        protected int getNameNodeWebEndpointPort() {
-            return NAME_NODE_WEB_PORT;
+        protected List<String> getBackupLogPaths() {
+            return Collections.emptyList();
         }
     }
 }

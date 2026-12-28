@@ -26,7 +26,7 @@
     <parent>
         <artifactId>flink-table</artifactId>
         <groupId>org.apache.flink</groupId>
-        <version>1.20.4.3-4.5.0-1</version>
+        <version>1.20.4.4-4.6.0-0-SNAPSHOT</version>
     </parent>
 
     <artifactId>flink-sql-gateway</artifactId>
@@ -42,6 +42,22 @@
 			-->--add-opens=java.base/java.util.concurrent=ALL-UNNAMED
 		</surefire.module.config>
 	</properties>
+
+    <dependencyManagement>
+        <dependencies>
+            <dependency>
+                <groupId>com.mchange</groupId>
+                <artifactId>c3p0</artifactId>
+                <version>0.14.1</version>
+            </dependency>
+
+            <dependency>
+                <groupId>com.mchange</groupId>
+                <artifactId>mchange-commons-java</artifactId>
+                <version>0.6.1</version>
+            </dependency>
+        </dependencies>
+    </dependencyManagement>
 
     <dependencies>
         <!-- Flink client to submit jobs -->

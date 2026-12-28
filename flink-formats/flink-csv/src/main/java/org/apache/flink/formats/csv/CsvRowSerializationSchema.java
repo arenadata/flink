@@ -306,7 +306,8 @@ public final class CsvRowSerializationSchema implements SerializationSchema<Row>
         } else if (info.equals(Types.DOUBLE)) {
             return (csvMapper, container, obj) -> container.numberNode((Double) obj);
         } else if (info.equals(Types.BIG_DEC)) {
-            return (csvMapper, container, obj) -> container.numberNode((BigDecimal) obj);
+            return (csvMapper, container, obj) ->
+                    container.numberNode(((BigDecimal) obj).stripTrailingZeros());
         } else if (info.equals(Types.BIG_INT)) {
             return (csvMapper, container, obj) -> container.numberNode((BigInteger) obj);
         } else if (info.equals(Types.SQL_DATE)) {

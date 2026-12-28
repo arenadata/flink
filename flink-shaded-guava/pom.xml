@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+Licensed to the Apache Software Foundation (ASF) under one
+or more contributor license agreements.  See the NOTICE file
+distributed with this work for additional information
+regarding copyright ownership.  The ASF licenses this file
+to you under the Apache License, Version 2.0 (the
+"License"); you may not use this file except in compliance
+with the License.  You may obtain a copy of the License at
+
+  http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing,
+software distributed under the License is distributed on an
+"AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+KIND, either express or implied.  See the License for the
+specific language governing permissions and limitations
+under the License.
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+		 xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/maven-v4_0_0.xsd">
+
+	<modelVersion>4.0.0</modelVersion>
+
+	<parent>
+		<groupId>org.apache.flink</groupId>
+		<artifactId>flink-parent</artifactId>
+		<version>1.20.4.4-4.6.0-0-SNAPSHOT</version>
+	</parent>
+
+	<artifactId>flink-shaded-guava</artifactId>
+	<name>Flink : Shaded Guava</name>
+	<description>Current Guava under the binary namespace used by Flink 1.20.</description>
+
+	<dependencies>
+		<dependency>
+			<groupId>com.google.guava</groupId>
+			<artifactId>guava</artifactId>
+			<version>${flink.guava.version}</version>
+			<optional>true</optional>
+		</dependency>
+		<dependency>
+			<groupId>com.google.guava</groupId>
+			<artifactId>failureaccess</artifactId>
+			<version>1.0.3</version>
+			<optional>true</optional>
+		</dependency>
+	</dependencies>
+
+	<build>
+		<plugins>
+			<!-- Produce the relocated classes before dependent modules compile, even for mvn test. -->
+			<plugin>
+				<artifactId>maven-jar-plugin</artifactId>
+				<configuration><forceCreation>true</forceCreation></configuration>
+				<executions>
+					<execution>
+						<id>prepare-shade-input</id>
+						<goals><goal>jar</goal></goals>
+						<phase>process-resources</phase>
+						<configuration>
+							<includes><include>META-INF/**</include></includes>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<artifactId>maven-shade-plugin</artifactId>
+				<executions>
+					<execution>
+						<id>shade-flink</id>
+						<phase>process-resources</phase>
+						<configuration>
+							<artifactSet>
+								<includes>
+									<include>org.apache.flink:flink-shaded-force-shading</include>
+									<include>com.google.guava:guava</include>
+									<include>com.google.guava:failureaccess</include>
+								</includes>
+							</artifactSet>
+							<relocations>
+								<relocation>
+									<pattern>com.google</pattern>
+									<shadedPattern>org.apache.flink.shaded.guava31.com.google</shadedPattern>
+								</relocation>
+							</relocations>
+							<filters combine.children="append">
+								<filter>
+									<artifact>com.google.guava:*</artifact>
+									<excludes>
+										<exclude>META-INF/versions/**/module-info.class</exclude>
+									</excludes>
+								</filter>
+							</filters>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+			<plugin>
+				<artifactId>maven-antrun-plugin</artifactId>
+				<version>3.1.0</version>
+				<executions>
+					<execution>
+						<id>reactor-classes</id>
+						<phase>process-resources</phase>
+						<goals><goal>run</goal></goals>
+						<configuration>
+							<target>
+								<delete dir="${project.build.outputDirectory}/org/apache/flink/shaded/guava31"/>
+								<unzip src="${project.build.directory}/${project.build.finalName}.jar"
+									   dest="${project.build.outputDirectory}">
+									<patternset><include name="org/apache/flink/shaded/guava31/**"/></patternset>
+								</unzip>
+							</target>
+						</configuration>
+					</execution>
+				</executions>
+			</plugin>
+		</plugins>
+	</build>
+</project>

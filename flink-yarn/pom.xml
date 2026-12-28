@@ -23,7 +23,7 @@ under the License.
 	<parent>
 		<groupId>org.apache.flink</groupId>
 		<artifactId>flink-parent</artifactId>
-		<version>1.20.4.3-4.5.0-1</version>
+		<version>1.20.4.4-4.6.0-0-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>flink-yarn</artifactId>
@@ -258,7 +258,7 @@ under the License.
 				<groupId>commons-beanutils</groupId>
 				<artifactId>commons-beanutils</artifactId>
 				<!-- Beanutils 1.9.+ doesn't work with Hadoop 2 -->
-				<version>1.8.3</version>
+				<version>1.11.0</version>
 				<scope>test</scope>
 			</dependency>
 			<dependency>

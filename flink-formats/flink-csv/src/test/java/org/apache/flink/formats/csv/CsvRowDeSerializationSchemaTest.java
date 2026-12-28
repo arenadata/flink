@@ -61,11 +61,11 @@ public class CsvRowDeSerializationSchemaTest {
         testNullableField(Types.DOUBLE, "0.33333333332", 0.33333333332d);
         testNullableField(
                 Types.BIG_DEC,
-                "\"1234.0000000000000000000000001\"",
+                "1234.0000000000000000000000001",
                 new BigDecimal("1234.0000000000000000000000001"));
         testNullableField(
                 Types.BIG_INT,
-                "\"123400000000000000000000000000\"",
+                "123400000000000000000000000000",
                 new BigInteger("123400000000000000000000000000"));
         testNullableField(Types.SQL_DATE, "2018-10-12", Date.valueOf("2018-10-12"));
         testNullableField(Types.SQL_TIME, "12:12:12", Time.valueOf("12:12:12"));

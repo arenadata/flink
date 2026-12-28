@@ -21,12 +21,14 @@ package org.apache.flink.table.catalog.hive.client;
 import org.apache.flink.annotation.Internal;
 import org.apache.flink.connectors.hive.FlinkHiveException;
 import org.apache.flink.table.api.constraints.UniqueConstraint;
+import org.apache.flink.table.catalog.exceptions.CatalogException;
 import org.apache.flink.table.catalog.hive.HiveCatalog;
 import org.apache.flink.util.Preconditions;
 
 import org.apache.hadoop.conf.Configuration;
 import org.apache.hadoop.fs.Path;
 import org.apache.hadoop.hive.conf.HiveConf;
+import org.apache.hadoop.hive.metastore.HiveMetaStoreClient;
 import org.apache.hadoop.hive.metastore.IMetaStoreClient;
 import org.apache.hadoop.hive.metastore.api.AlreadyExistsException;
 import org.apache.hadoop.hive.metastore.api.ColumnStatistics;
@@ -82,12 +84,7 @@ public class HiveMetastoreClientWrapper implements AutoCloseable {
     public HiveMetastoreClientWrapper(HiveConf hiveConf, HiveShim hiveShim) {
         this.hiveConf = Preconditions.checkNotNull(hiveConf, "HiveConf cannot be null");
         this.hiveShim = hiveShim;
-        // use synchronized client in case we're talking to a remote HMS
-        client =
-                HiveCatalog.isEmbeddedMetastore(hiveConf)
-                        ? createMetastoreClient()
-                        : SynchronizedMetaStoreClient.newSynchronizedClient(
-                                createMetastoreClient());
+        client = createMetastoreClient();
     }
 
     @Override
@@ -286,7 +283,24 @@ public class HiveMetastoreClientWrapper implements AutoCloseable {
     }
 
     private IMetaStoreClient createMetastoreClient() {
-        return hiveShim.getHiveMetastoreClient(hiveConf);
+        IMetaStoreClient metastoreClient = hiveShim.getHiveMetastoreClient(hiveConf);
+        if (HiveCatalog.isEmbeddedMetastore(hiveConf)) {
+            return metastoreClient;
+        }
+
+        // Flink compiled against Hive 4.3, for older versions create synchronized client via
+        // reflection. Use synchronized client in case we're talking to a remote HMS
+        if (hiveShim instanceof HiveShimV430) {
+            return SynchronizedMetaStoreClient.newSynchronizedClient(metastoreClient);
+        }
+        try {
+            return (IMetaStoreClient)
+                    HiveMetaStoreClient.class
+                            .getMethod("newSynchronizedClient", IMetaStoreClient.class)
+                            .invoke(null, metastoreClient);
+        } catch (ReflectiveOperationException e) {
+            throw new CatalogException("Failed to synchronize Hive Metastore client", e);
+        }
     }
 
     public Function getFunction(String databaseName, String functionName)

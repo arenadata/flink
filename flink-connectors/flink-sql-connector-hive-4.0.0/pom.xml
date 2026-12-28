@@ -26,7 +26,7 @@ under the License.
 	<parent>
 		<groupId>org.apache.flink</groupId>
 		<artifactId>flink-connectors</artifactId>
-		<version>1.20.4.3-4.5.0-1</version>
+		<version>1.20.4.4-4.6.0-0-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>flink-sql-connector-hive-4.0.0_${scala.binary.version}</artifactId>
@@ -36,7 +36,23 @@ under the License.
 
 	<properties>
 		<japicmp.skip>true</japicmp.skip>
+		<hive.calcite.patch.version>1.33.0</hive.calcite.patch.version>
 	</properties>
+
+	<dependencyManagement>
+		<dependencies>
+			<dependency>
+				<groupId>com.google.guava</groupId>
+				<artifactId>guava</artifactId>
+				<version>${flink.guava.version}</version>
+			</dependency>
+			<dependency>
+				<groupId>com.google.protobuf</groupId>
+				<artifactId>protobuf-java</artifactId>
+				<version>${protoc.version}</version>
+			</dependency>
+		</dependencies>
+	</dependencyManagement>
 
 	<dependencies>
 		<dependency>
@@ -49,9 +65,18 @@ under the License.
 		<dependency>
 			<groupId>org.apache.hive</groupId>
 			<artifactId>hive-exec</artifactId>
-			<version>4.0.1</version>
+			<version>${hive.4.0.version}</version>
 			<optional>${flink.markBundledAsOptional}</optional>
 			<exclusions>
+				<!-- hive-exec already embeds Thrift. Avoid a second copy from hive-shims. -->
+				<exclusion>
+					<groupId>org.apache.thrift</groupId>
+					<artifactId>libthrift</artifactId>
+				</exclusion>
+				<exclusion>
+					<groupId>org.apache.hadoop</groupId>
+					<artifactId>hadoop-yarn-server-resourcemanager</artifactId>
+				</exclusion>
 				<exclusion>
 					<groupId>log4j</groupId>
 					<artifactId>log4j</artifactId>
@@ -95,6 +120,10 @@ under the License.
 			<scope>provided</scope>
 			<exclusions>
 				<exclusion>
+					<groupId>io.netty</groupId>
+					<artifactId>netty</artifactId>
+				</exclusion>
+				<exclusion>
 					<groupId>log4j</groupId>
 					<artifactId>log4j</artifactId>
 				</exclusion>
@@ -125,24 +154,61 @@ under the License.
 			<groupId>org.apache.thrift</groupId>
 			<artifactId>libfb303</artifactId>
 			<version>0.9.3</version>
+			<!-- hive-exec provides the runtime. Do not expose a second, legacy Thrift. -->
+			<exclusions>
+				<exclusion>
+					<groupId>org.apache.thrift</groupId>
+					<artifactId>libthrift</artifactId>
+				</exclusion>
+			</exclusions>
 			<optional>${flink.markBundledAsOptional}</optional>
 		</dependency>
 
-		<!-- avro is included in hive-exec. we use the same dependencies but with a different version -->
+		<!-- Replace embedded libraries in hive-exec without adding a second copy. -->
+		<dependency>
+			<groupId>io.airlift</groupId>
+			<artifactId>aircompressor</artifactId>
+			<version>${orc.aircompressor.version}</version>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+
+		<dependency>
+			<groupId>com.google.protobuf</groupId>
+			<artifactId>protobuf-java</artifactId>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+
+		<dependency>
+			<groupId>com.google.guava</groupId>
+			<artifactId>guava</artifactId>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+
+		<dependency>
+			<groupId>org.apache.calcite</groupId>
+			<artifactId>calcite-linq4j</artifactId>
+			<version>${hive.calcite.patch.version}</version>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+
+		<!-- Keep Avro and its MapReduce support on the same release -->
 		<dependency>
 			<groupId>org.apache.avro</groupId>
 			<artifactId>avro</artifactId>
-			<version>1.8.2</version>
+			<version>${avro.version}</version>
 			<optional>${flink.markBundledAsOptional}</optional>
 		</dependency>
 
 		<dependency>
 			<groupId>org.apache.avro</groupId>
 			<artifactId>avro-mapred</artifactId>
-			<classifier>hadoop2</classifier>
-			<version>1.8.2</version>
+			<version>${avro.version}</version>
 			<optional>${flink.markBundledAsOptional}</optional>
 			<exclusions>
+				<exclusion>
+					<groupId>org.apache.avro</groupId>
+					<artifactId>avro-ipc-jetty</artifactId>
+				</exclusion>
 				<exclusion>
 					<groupId>org.mortbay.jetty</groupId>
 					<artifactId>servlet-api</artifactId>
@@ -150,16 +216,62 @@ under the License.
 			</exclusions>
 		</dependency>
 
-		<!--Hive 4.0.x depends on calcite-1.25 -->
+		<!-- hive-exec already provides RelOptRule. Replace only its XML runtime and the
+		     Nullness helper used by the corrected implementation (CVE-2022-39135). -->
 		<dependency>
 			<groupId>org.apache.calcite</groupId>
 			<artifactId>calcite-core</artifactId>
-			<version>1.25.0</version>
+			<version>${hive.calcite.patch.version}</version>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+
+		<!-- Use the released Avatica aggregate and explicitly select the Jackson classes for this connector. -->
+		<dependency>
+			<groupId>org.apache.calcite.avatica</groupId>
+			<artifactId>avatica</artifactId>
+			<version>1.30.0</version>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+		<dependency>
+			<groupId>org.apache.parquet</groupId>
+			<artifactId>parquet-jackson</artifactId>
+			<version>1.18.2</version>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+		<dependency>
+			<groupId>com.fasterxml.jackson.core</groupId>
+			<artifactId>jackson-annotations</artifactId>
+			<version>2.22</version>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+		<dependency>
+			<groupId>com.fasterxml.jackson.core</groupId>
+			<artifactId>jackson-core</artifactId>
+			<version>2.22.4</version>
+			<optional>${flink.markBundledAsOptional}</optional>
+		</dependency>
+		<dependency>
+			<groupId>com.fasterxml.jackson.core</groupId>
+			<artifactId>jackson-databind</artifactId>
+			<version>2.22.4</version>
 			<optional>${flink.markBundledAsOptional}</optional>
 		</dependency>
 	</dependencies>
 
 	<build>
+		<resources>
+			<resource>
+				<directory>src/main/resources</directory>
+			</resource>
+			<!-- Share the BSD notices for the same bundled libraries across SQL Hive connectors. -->
+			<resource>
+				<directory>${project.basedir}/../flink-sql-connector-hive-3.1.3/src/main/resources</directory>
+				<includes>
+					<include>META-INF/licenses/LICENSE.antlr</include>
+					<include>META-INF/licenses/LICENSE.protobuf</include>
+				</includes>
+			</resource>
+		</resources>
 		<plugins>
 			<!-- disable spotless since we need copy hive code -->
 			<plugin>
@@ -182,28 +294,64 @@ under the License.
 						</goals>
 						<configuration>
 							<filters>
+								<!-- This connector is not a multi-release JAR. Shade does not relocate
+								     the paths of versioned Jackson classes from the embedded JARs. -->
+								<filter>
+									<artifact>*:*</artifact>
+									<excludes>
+										<exclude>META-INF/versions/*/**/com/fasterxml/jackson/**</exclude>
+									</excludes>
+								</filter>
 								<filter>
 									<artifact>org.apache.hive:hive-exec</artifact>
 									<excludes>
 										<exclude>avro/shaded/com/google/**</exclude>
 										<exclude>org/apache/avro/**</exclude>
 										<exclude>META-INF/maven/org.apache.avro/**</exclude>
+										<exclude>io/airlift/compress/**</exclude>
+										<exclude>META-INF/maven/io.airlift/aircompressor/**</exclude>
+										<exclude>com/google/protobuf/**</exclude>
+										<exclude>META-INF/maven/com.google.protobuf/protobuf-java/**</exclude>
+										<exclude>org/apache/hive/com/google/common/**</exclude>
+										<exclude>META-INF/maven/com.google.guava/guava/**</exclude>
+										<exclude>org/apache/hive/com/google/thirdparty/**</exclude>
+										<exclude>org/apache/calcite/runtime/XmlFunctions*.class</exclude>
 										<exclude>org/apache/hadoop/hive/conf/HiveConf.class</exclude>
-										<exclude>org/apache/hadoop/hive/metastore/HiveMetaStoreClient.class</exclude>
+										<exclude>org/apache/hadoop/hive/conf/HiveConf$*.class</exclude>
+										<exclude>org/apache/calcite/avatica/**</exclude>
+										<exclude>shaded/parquet/com/fasterxml/jackson/**</exclude>
+										<exclude>org/apache/hive/com/fasterxml/jackson/core/**</exclude>
+										<exclude>org/apache/hive/com/fasterxml/jackson/databind/**</exclude>
+										<exclude>org/apache/hive/com/fasterxml/jackson/annotation/**</exclude>
 									</excludes>
 								</filter>
 								<filter>
 									<artifact>org.apache.calcite:calcite-core</artifact>
 									<includes>
-										<!-- We need include RelOptRule, otherwise, it'll throw class not found exception in Hive dialect.
-										  When use Hive dialect, user need to put hive-connector to FLINK_HOME/lib. And then
-										  in Hive parser, it will call method Hive#closeCurrent; But the class Hive is loaded by
-										  app classloader, see in org.apache.flink.table.planner.loader#PlannerModule. When load the class
-										  Hive, it requires org.apache.calcite.plan.RelOptRule, but this class won't be in app classloader,
-										  and then it'll throw class not found exception. So, we need to include this class.
-										  -->
-										<include>org/apache/calcite/plan/RelOptRule.class</include>
+										<include>org/apache/calcite/runtime/XmlFunctions*.class</include>
+										<include>META-INF/NOTICE</include>
+										<include>META-INF/LICENSE</include>
 									</includes>
+								</filter>
+								<filter>
+									<artifact>org.apache.calcite:calcite-linq4j</artifact>
+									<includes>
+										<include>org/apache/calcite/linq4j/Nullness.class</include>
+										<include>META-INF/NOTICE</include>
+										<include>META-INF/LICENSE</include>
+									</includes>
+								</filter>
+								<filter>
+									<artifact>org.apache.flink:flink-connector-hive_${scala.binary.version}</artifact>
+									<excludes>
+										<exclude>org/apache/flink/hive/reshaded/parquet/com/fasterxml/jackson/**</exclude>
+									</excludes>
+								</filter>
+								<filter>
+									<artifact>org.apache.calcite.avatica:avatica</artifact>
+									<excludes>
+										<exclude>org/apache/calcite/avatica/shaded/com/fasterxml/jackson/**</exclude>
+									</excludes>
 								</filter>
 							</filters>
 							<artifactSet>
@@ -214,8 +362,18 @@ under the License.
 									<include>org.antlr:antlr-runtime</include>
 									<include>org.apache.avro:avro</include>
 									<include>org.apache.avro:avro-mapred</include>
+									<include>io.airlift:aircompressor</include>
+									<include>com.google.protobuf:protobuf-java</include>
+									<include>com.google.guava:guava</include>
+									<include>org.apache.calcite:calcite-linq4j</include>
+									<include>com.google.guava:failureaccess</include>
 									<!-- calcite -->
 									<include>org.apache.calcite:calcite-core</include>
+									<include>org.apache.calcite.avatica:avatica</include>
+									<include>org.apache.parquet:parquet-jackson</include>
+									<include>com.fasterxml.jackson.core:jackson-annotations</include>
+									<include>com.fasterxml.jackson.core:jackson-core</include>
+									<include>com.fasterxml.jackson.core:jackson-databind</include>
 								</includes>
 							</artifactSet>
 							<relocations>
@@ -231,6 +389,26 @@ under the License.
 								<relocation>
 									<pattern>org.apache.hive.com.google</pattern>
 									<shadedPattern>org.apache.flink.hive.shaded.com.google</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.common</pattern>
+									<shadedPattern>org.apache.flink.hive.shaded.com.google.common</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.google.thirdparty</pattern>
+									<shadedPattern>org.apache.flink.hive.shaded.com.google.thirdparty</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>org.apache.flink.hive.reshaded.parquet.com.fasterxml.jackson</pattern>
+									<shadedPattern>org.apache.hive.reshaded.parquet.com.fasterxml.jackson</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>com.fasterxml.jackson</pattern>
+									<shadedPattern>org.apache.hive.com.fasterxml.jackson</shadedPattern>
+								</relocation>
+								<relocation>
+									<pattern>org.apache.calcite.avatica.shaded.com.fasterxml.jackson</pattern>
+									<shadedPattern>org.apache.hive.com.fasterxml.jackson</shadedPattern>
 								</relocation>
 							</relocations>
 						</configuration>

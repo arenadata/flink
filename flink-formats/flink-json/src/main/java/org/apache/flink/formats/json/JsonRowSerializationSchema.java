@@ -367,9 +367,10 @@ public class JsonRowSerializationSchema implements SerializationSchema<Row> {
             // convert decimal if necessary
             JsonNodeFactory nodeFactory = mapper.getNodeFactory();
             if (object instanceof BigDecimal) {
-                return nodeFactory.numberNode((BigDecimal) object);
+                return nodeFactory.numberNode(((BigDecimal) object).stripTrailingZeros());
             }
-            return nodeFactory.numberNode(BigDecimal.valueOf(((Number) object).doubleValue()));
+            return nodeFactory.numberNode(
+                    BigDecimal.valueOf(((Number) object).doubleValue()).stripTrailingZeros());
         };
     }
 

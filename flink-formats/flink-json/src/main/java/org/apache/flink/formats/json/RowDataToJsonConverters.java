@@ -157,7 +157,7 @@ public class RowDataToJsonConverters implements Serializable {
     private RowDataToJsonConverter createDecimalConverter() {
         return (mapper, reuse, value) -> {
             BigDecimal bd = ((DecimalData) value).toBigDecimal();
-            return mapper.getNodeFactory().numberNode(bd);
+            return mapper.getNodeFactory().numberNode(bd.stripTrailingZeros());
         };
     }
 

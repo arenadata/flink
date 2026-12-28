@@ -25,7 +25,7 @@ under the License.
 	<parent>
 		<groupId>org.apache.flink</groupId>
 		<artifactId>flink-formats</artifactId>
-		<version>2.2.1.3-4.5.0-1</version>
+		<version>2.2.1.4-4.6.0-0-SNAPSHOT</version>
 	</parent>
 
 	<artifactId>flink-parquet</artifactId>
@@ -200,6 +200,11 @@ under the License.
 			<version>${flink.format.parquet.version}</version>
 			<optional>true</optional>
 			<exclusions>
+				<!-- Elephant Bird is used only for Protobuf. -->
+				<exclusion>
+					<groupId>org.apache.thrift</groupId>
+					<artifactId>libthrift</artifactId>
+				</exclusion>
 				<exclusion>
 					<groupId>org.apache.hadoop</groupId>
 					<artifactId>hadoop-client</artifactId>
@@ -288,7 +293,7 @@ under the License.
 			<dependency>
 				<groupId>com.google.guava</groupId>
 				<artifactId>guava</artifactId>
-				<version>32.0.0-jre</version>
+				<version>${flink.guava.version}</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>
